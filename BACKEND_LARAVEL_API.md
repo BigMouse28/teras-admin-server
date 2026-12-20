@@ -59,9 +59,13 @@ Data tersebut sudah dipersiapkan pada model `app/Models/Student.php` dan migrasi
 
 Tombol Import pada gambar seharusnya memanggil endpoint:
 
-- `POST /api/student/import`
+- `POST /api/students/import`
 
 Request menggunakan `multipart/form-data` dengan field `file`.
+
+Endpoint memproses workbook secara sinkron dalam request yang sama dan baru mengirim respons setelah semua sheet selesai dibaca. Workbook memakai heading yang sama dengan nama kolom model `Student` (misalnya `nama_lengkap`, `nis`, dan `tanggal_lahir`) serta nama sheet rombel yang sudah ditentukan di `StudentsImport`; workbook boleh berisi hanya sheet rombel yang akan diimpor. Tahun ajaran aktif digunakan untuk membuat relasi siswa ke rombel.
+
+Respons berisi jumlah baris yang berhasil (`succeeded` dan alias kompatibilitas `imported`), dilewati karena NIS/NISN duplikat, dan gagal validasi atau penyimpanan. Setiap item `errors` memuat nama sheet, nomor baris, `reason` sebagai ringkasan teks, serta rincian atribut dan pesan kesalahan tanpa menyertakan nilai data siswa.
 
 Backend impor perlu:
 
@@ -76,9 +80,9 @@ Backend impor perlu:
 - Membuat relasi siswa ke rombel pada tahun ajaran aktif.
 - Mengabaikan baris kosong.
 - Mencegah duplikasi berdasarkan NIS atau NISN.
-- Memvalidasi format tanggal, jenis kelamin, dan field wajib.
-- Menjalankan proses dalam transaksi untuk mencegah data setengah tersimpan.
-- Mengembalikan ringkasan jumlah berhasil, dilewati, dan gagal beserta nomor baris.
+- Memvalidasi format tanggal dan field wajib.
+- Menjalankan impor di request yang sama, bukan melalui queue.
+- Mengembalikan ringkasan jumlah berhasil, dilewati, dan gagal beserta rincian kesalahan per sheet dan nomor baris.
 
 `app/Imports/StudentsImport.php` sudah mendefinisikan 23 sheet untuk kelas 1 sampai kelas 6. Contohnya:
 
@@ -89,7 +93,7 @@ Backend impor perlu:
 - 6 Al Insan.
 - 6 As Saff.
 
-Namun metode `model()` masih kosong. Implementasi tersebut belum memetakan data Excel dan belum membuat relasi ke `Section`.
+`StudentsImport` memetakan heading tersebut ke atribut siswa dan membuat relasi `StudentSection` untuk tahun ajaran aktif.
 
 Sebaiknya tersedia juga endpoint:
 
