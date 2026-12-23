@@ -2,11 +2,15 @@
 
 namespace App\Http\Controllers;
 
-use App\Imports\StudentsImport;
+use App\Jobs\ImportStudentsJob;
 use App\Models\AcademicYear;
+use App\Models\StudentImport;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Maatwebsite\Excel\Facades\Excel;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
+use RuntimeException;
+use Throwable;
 
 class StudentsController extends Controller
 {
@@ -54,13 +58,56 @@ class StudentsController extends Controller
             ], 422);
         }
 
-        $import = new StudentsImport($academicYear);
+        $file = $request->file('file');
+        $filePath = $file->store('imports', 'local');
 
-        Excel::import($import, $request->file('file'));
+        if ($filePath === false) {
+            throw new RuntimeException('The student import file could not be stored.');
+        }
+
+        $studentImport = StudentImport::query()->create([
+            'uuid' => (string) Str::uuid(),
+            'academic_year_id' => $academicYear->id,
+            'file_path' => $filePath,
+            'original_name' => $file->getClientOriginalName(),
+            'status' => 'pending',
+        ]);
+
+        try {
+            ImportStudentsJob::dispatch($studentImport->id)
+                ->onQueue('student-imports');
+        } catch (Throwable $exception) {
+            $studentImport->update([
+                'status' => 'failed',
+                'failure_message' => 'Import tidak dapat dimasukkan ke antrean.',
+            ]);
+            Storage::disk('local')->delete($filePath);
+
+            throw $exception;
+        }
 
         return response()->json([
-            'message' => 'Import siswa selesai.',
-            'data' => $import->summary(),
+            'message' => 'Import siswa diterima dan sedang diproses.',
+            'data' => [
+                'id' => $studentImport->uuid,
+                'status' => $studentImport->status,
+                'status_url' => route('students.imports.show', $studentImport, absolute: false),
+            ],
+        ], 202);
+    }
+
+    public function importStatus(StudentImport $studentImport): JsonResponse
+    {
+        return response()->json([
+            'message' => 'Status import siswa.',
+            'data' => [
+                'id' => $studentImport->uuid,
+                'status' => $studentImport->status,
+                'summary' => $studentImport->summary,
+                'error' => $studentImport->failure_message,
+                'created_at' => $studentImport->created_at,
+                'updated_at' => $studentImport->updated_at,
+            ],
         ]);
     }
 

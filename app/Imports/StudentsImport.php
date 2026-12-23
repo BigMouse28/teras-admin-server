@@ -10,6 +10,7 @@ use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Validator;
+use Maatwebsite\Excel\Concerns\Import;
 use Maatwebsite\Excel\Concerns\SkipsUnknownSheets;
 use Maatwebsite\Excel\Concerns\ToCollection;
 use Maatwebsite\Excel\Concerns\WithEvents;
@@ -19,7 +20,7 @@ use Maatwebsite\Excel\Events\BeforeSheet;
 use PhpOffice\PhpSpreadsheet\Shared\Date;
 use Throwable;
 
-class StudentsImport implements SkipsUnknownSheets, ToCollection, WithEvents, WithHeadingRow, WithMultipleSheets
+class StudentsImport implements Import, SkipsUnknownSheets, ToCollection, WithEvents, WithHeadingRow, WithMultipleSheets
 {
     private const STUDENT_FIELDS = [
         'nama_lengkap',

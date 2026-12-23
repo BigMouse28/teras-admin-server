@@ -18,6 +18,8 @@ Route::get('/user', function (Request $request) {
 
 Route::post('/students/import', [StudentsController::class, 'import']);
 Route::get('/students/import/template', [StudentsImportTemplateController::class, 'download']);
+Route::get('/students/imports/{studentImport}', [StudentsController::class, 'importStatus'])
+    ->name('students.imports.show');
 Route::get('/students/{student}/sections', [StudentsController::class, 'sections']);
 Route::post('/students/{student}/sections', [StudentsController::class, 'attachSection']);
 Route::apiResource('students', StudentsController::class);
