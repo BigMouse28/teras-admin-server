@@ -309,32 +309,33 @@ class StudentsImport implements Import, SkipsUnknownSheets, ToCollection, WithEv
         )));
     }
 
-    public function sheets(): array
+    // Daftar nama sheet yang dikenali
+    public static function sheetNames(): array
     {
         return [
-            '1 Al Fajr' => $this,
-            '1 Al Qomar' => $this,
-            '1 Ad Dhuha' => $this,
-            '2 Al Bayyinah' => $this,
-            '2 An Nur' => $this,
-            '2 Al Kautsar' => $this,
-            '2 Al Lail' => $this,
-            '3 An Naml' => $this,
-            '3 An Nahl' => $this,
-            '3 Al Ashr' => $this,
-            '3 Al Fill' => $this,
-            '3 Al Ankabut' => $this,
-            '4 Al Qolam' => $this,
-            '4 Al Buruj' => $this,
-            '4 Al Anfal' => $this,
-            '4 Al Mulk' => $this,
-            '5 Al Hijr' => $this,
-            '5 As Syams' => $this,
-            '5 Al Ahqaf' => $this,
-            '5 At Thur' => $this,
-            '6 Ar Rahman' => $this,
-            '6 Al Insan' => $this,
-            '6 As Saff' => $this,
+            '1 Al Fajr',
+            '1 Al Qomar',
+            '1 Ad Dhuha',
+            '2 Al Bayyinah',
+            '2 An Nur',
+            '2 Al Kautsar',
+            '2 Al Lail',
+            '3 An Naml',
+            '3 An Nahl',
+            '3 Al Ashr',
+            '3 Al Fill',
+            '3 Al Ankabut',
+            '4 Al Qolam',
+            '4 Al Buruj',
+            '4 Al Anfal',
+            '4 Al Mulk',
+            '5 Al Hijr',
+            '5 As Syams',
+            '5 Al Ahqaf',
+            '5 At Thur',
+            '6 Ar Rahman',
+            '6 Al Insan',
+            '6 As Saff',
         ];
     }
 
@@ -351,5 +352,15 @@ class StudentsImport implements Import, SkipsUnknownSheets, ToCollection, WithEv
                 $this->currentSection = null;
             },
         ];
+
+        foreach ($this->sheetImports as $sheetImport) {
+            $sheetSummary = $sheetImport->summary();
+            $summary['imported'] += $sheetSummary['imported'];
+            $summary['skipped'] += $sheetSummary['skipped'];
+            $summary['failed'] += $sheetSummary['failed'];
+            array_push($summary['errors'], ...$sheetSummary['errors']);
+        }
+
+        return $summary;
     }
 }

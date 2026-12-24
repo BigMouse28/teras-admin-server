@@ -20,10 +20,12 @@ class Promotion extends Model
         'status',
         'notes',
         'processed_at',
+        'undone_at',
     ];
 
     protected $casts = [
         'processed_at' => 'datetime',
+        'undone_at' => 'datetime',
     ];
 
     public function sourceAcademicYear()

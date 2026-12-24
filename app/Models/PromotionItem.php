@@ -15,9 +15,11 @@ class PromotionItem extends Model
         'promotion_id',
         'student_id',
         'source_student_section_id',
+        'created_student_section_id',
         'target_section_id',
         'action',
         'status',
+        'previous_status',
     ];
 
     public function promotion()
@@ -38,5 +40,10 @@ class PromotionItem extends Model
     public function targetSection()
     {
         return $this->belongsTo(Section::class, 'target_section_id');
+    }
+
+    public function createdStudentSection()
+    {
+        return $this->belongsTo(StudentSection::class, 'created_student_section_id');
     }
 }

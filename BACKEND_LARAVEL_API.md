@@ -139,11 +139,11 @@ Worker harus tetap aktif saat import berlangsung. `timeout` job adalah 1800 deti
 
 Queue adalah tambahan untuk keandalan/performa setelah request sinkron mengalami timeout; queue bukan inti checklist TASK 05. Checklist inti tetap validasi XLSX, pemetaan header dan sheet, penanganan baris kosong/duplikat/invalid, transaksi penyimpanan siswa beserta relasi rombel, dan ringkasan hasil.
 
-Sebaiknya tersedia juga endpoint:
+Endpoint untuk mengunduh template telah didaftarkan terpisah:
 
 - `GET /api/students/import/template`
 
-Endpoint tersebut mengirim template Excel yang berisi heading dan sheet rombel agar format impor konsisten dengan frontend.
+Pembuatan file template dan implementasi unduhnya termasuk task-06; endpoint saat ini belum menghasilkan file Excel.
 
 ## 3. Rombel
 

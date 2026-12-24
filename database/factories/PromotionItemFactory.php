@@ -2,7 +2,9 @@
 
 namespace Database\Factories;
 
+use App\Models\Promotion;
 use App\Models\PromotionItem;
+use App\Models\Student;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
 /**
@@ -18,7 +20,12 @@ class PromotionItemFactory extends Factory
     public function definition(): array
     {
         return [
-            //
+            'promotion_id' => Promotion::factory(),
+            'student_id' => Student::factory(),
+            'source_student_section_id' => null,
+            'target_section_id' => null,
+            'action' => fake()->randomElement(['naik', 'tinggal kelas', 'lulus', 'mutasi keluar', 'mutasi masuk']),
+            'status' => 'pending',
         ];
     }
 }
