@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\DailyNote;
 use App\Http\Requests\StoreDailyNoteRequest;
 use App\Http\Requests\UpdateDailyNoteRequest;
 use App\Http\Resources\DailyNoteResource;
@@ -11,6 +12,7 @@ use App\Models\Employee;
 use App\Models\Section;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 
 class DailyNoteController extends Controller
 {
@@ -21,51 +23,51 @@ class DailyNoteController extends Controller
     {
         $query = DailyNote::query()->with(['student', 'section', 'employee', 'academicYear']);
 
-        if ($request->boolean('with_trashed')) {
-            $query->withTrashed();
+        if ($request->filled('student_id')) {
+            $query->where('student_id', $request->integer('student_id'));
+        }
+
+        if ($request->filled('section_id')) {
+            $query->where('section_id', $request->integer('section_id'));
+        }
+
+        if ($request->filled('employee_id')) {
+            $query->where('employee_id', $request->integer('employee_id'));
+        }
+
+        if ($request->filled('academic_year_id')) {
+            $query->where('academic_year_id', $request->integer('academic_year_id'));
+        }
+
+        if ($request->filled('category')) {
+            $query->where('category', $request->string('category')->toString());
+        }
+
+        if ($request->filled('status')) {
+            $query->where('status', $request->string('status')->toString());
         }
 
         if ($request->filled('date')) {
             $query->whereDate('date', $request->string('date')->toString());
         }
 
-        if ($request->filled('date_from')) {
-            $query->whereDate('date', '>=', $request->string('date_from')->toString());
-        }
-
-        if ($request->filled('date_to')) {
-            $query->whereDate('date', '<=', $request->string('date_to')->toString());
-        }
-
-        foreach (['student_id', 'section_id', 'employee_id', 'academic_year_id', 'category', 'status'] as $filter) {
-            if ($request->filled($filter)) {
-                $query->where($filter, $request->input($filter));
-            }
-        }
-
         if ($request->filled('search')) {
-            $search = $request->string('search')->toString();
+            $search = $request->string('search')->trim()->toString();
             $query->where(function ($subQuery) use ($search): void {
                 $subQuery->where('title', 'like', "%{$search}%")
                     ->orWhere('content', 'like', "%{$search}%");
             });
         }
 
-        $allowedSorts = ['date', 'created_at', 'updated_at', 'title', 'category', 'status'];
-        $sort = $request->string('sort')->toString();
-        $sortColumn = in_array($sort, $allowedSorts, true) ? $sort : 'date';
-        $direction = strtolower($request->string('direction')->toString()) === 'asc' ? 'asc' : 'desc';
-
         $perPage = max(1, min(100, $request->integer('per_page', 15)));
-
         $notes = $query
-            ->orderBy($sortColumn, $direction)
+            ->orderByDesc('date')
             ->orderByDesc('id')
             ->paginate($perPage);
 
         return response()->json([
-            'message' => 'Data berhasil diambil',
-            'data' => DailyNoteResource::collection($notes->items())->resolve($request),
+            'message' => 'Data catatan harian berhasil diambil',
+            'data' => $notes->items(),
             'meta' => [
                 'current_page' => $notes->currentPage(),
                 'last_page' => $notes->lastPage(),
@@ -78,89 +80,103 @@ class DailyNoteController extends Controller
     /**
      * Store a newly created daily note in storage.
      */
-    public function store(StoreDailyNoteRequest $request): JsonResponse
+    public function store(Request $request): JsonResponse
     {
-        $data = $request->validated();
-
-        if (empty($data['employee_id']) && $request->user() !== null) {
-            $data['employee_id'] = Employee::query()
-                ->where('user_id', $request->user()->id)
-                ->value('id');
-        }
-
-        if (empty($data['academic_year_id'])) {
-            $data['academic_year_id'] = $this->resolveAcademicYearId($data['section_id'] ?? null);
-        }
-
-        $dailyNote = DailyNote::query()->create($data);
-        $dailyNote->load(['student', 'section', 'employee', 'academicYear']);
-
-        return response()->json([
-            'message' => 'Data berhasil disimpan',
-            'data' => new DailyNoteResource($dailyNote),
-        ], 201);
-    }
-
-    /**
-     * Display the specified daily note.
-     */
-    public function show(DailyNote $dailyNote): JsonResponse
-    {
-        $dailyNote->load(['student', 'section', 'employee', 'academicYear']);
-
-        return response()->json([
-            'message' => 'Data berhasil diambil',
-            'data' => new DailyNoteResource($dailyNote),
+        $validated = $request->validate([
+            'student_id' => ['nullable', 'integer', Rule::exists('students', 'id')],
+            'section_id' => ['nullable', 'integer', Rule::exists('sections', 'id')],
+            'employee_id' => ['nullable', 'integer', Rule::exists('employees', 'id')],
+            'academic_year_id' => ['nullable', 'integer', Rule::exists('academic_years', 'id')],
+            'date' => ['required', 'date'],
+            'title' => ['nullable', 'string', 'max:255'],
+            'content' => ['required', 'string'],
+            'category' => ['nullable', 'string', Rule::in(['akademik', 'perilaku', 'kesehatan'])],
+            'status' => ['nullable', 'string', Rule::in(['draft', 'published'])],
         ]);
+
+        $validated['status'] ??= 'draft';
+
+        $dailyNote = DailyNote::create($validated)
+            ->load(['student', 'section', 'employee', 'academicYear']);
+
+        return response()->json([
+            'message' => 'Catatan harian berhasil ditambahkan',
+            'data' => $dailyNote,
+        ], 201);
     }
 
     /**
      * Update the specified daily note in storage.
      */
-    public function update(UpdateDailyNoteRequest $request, DailyNote $dailyNote): JsonResponse
+    public function show(string $id): JsonResponse
     {
-        $dailyNote->update($request->validated());
-        $dailyNote->refresh();
-        $dailyNote->load(['student', 'section', 'employee', 'academicYear']);
+        $dailyNote = DailyNote::with(['student', 'section', 'employee', 'academicYear'])
+            ->find($id);
+
+        if ($dailyNote === null) {
+            return response()->json([
+                'message' => 'Catatan harian tidak ditemukan',
+            ], 404);
+        }
 
         return response()->json([
-            'message' => 'Data berhasil diperbarui',
-            'data' => new DailyNoteResource($dailyNote),
+            'message' => 'Detail catatan harian berhasil diambil',
+            'data' => $dailyNote,
         ]);
     }
 
     /**
      * Soft delete the specified daily note from storage.
      */
-    public function destroy(DailyNote $dailyNote): JsonResponse
+    public function update(Request $request, string $id): JsonResponse
     {
-        $dailyNote->delete();
+        $dailyNote = DailyNote::find($id);
+
+        if ($dailyNote === null) {
+            return response()->json([
+                'message' => 'Catatan harian tidak ditemukan',
+            ], 404);
+        }
+
+        $validated = $request->validate([
+            'student_id' => ['sometimes', 'nullable', 'integer', Rule::exists('students', 'id')],
+            'section_id' => ['sometimes', 'nullable', 'integer', Rule::exists('sections', 'id')],
+            'employee_id' => ['sometimes', 'nullable', 'integer', Rule::exists('employees', 'id')],
+            'academic_year_id' => ['sometimes', 'nullable', 'integer', Rule::exists('academic_years', 'id')],
+            'date' => ['sometimes', 'required', 'date'],
+            'title' => ['sometimes', 'nullable', 'string', 'max:255'],
+            'content' => ['sometimes', 'required', 'string'],
+            'category' => ['sometimes', 'nullable', 'string', Rule::in(['akademik', 'perilaku', 'kesehatan'])],
+            'status' => ['sometimes', 'nullable', 'string', Rule::in(['draft', 'published'])],
+        ]);
+
+        $dailyNote->update($validated);
+        $dailyNote->refresh()->load(['student', 'section', 'employee', 'academicYear']);
 
         return response()->json([
-            'message' => 'Data berhasil dihapus',
-            'data' => null,
+            'message' => 'Catatan harian berhasil diperbarui',
+            'data' => $dailyNote,
         ]);
     }
 
     /**
      * Resolve academic year ID from the given section or the active academic year.
      */
-    private function resolveAcademicYearId(?int $sectionId): ?int
+    public function destroy(string $id): JsonResponse
     {
-        if ($sectionId !== null) {
-            $sectionAcademicYearId = Section::query()
-                ->whereKey($sectionId)
-                ->value('academic_year_id');
+        $dailyNote = DailyNote::find($id);
 
-            if ($sectionAcademicYearId !== null) {
-                return (int) $sectionAcademicYearId;
-            }
+        if ($dailyNote === null) {
+            return response()->json([
+                'message' => 'Catatan harian tidak ditemukan',
+            ], 404);
         }
 
-        $activeAcademicYearId = AcademicYear::query()
-            ->where('is_active', true)
-            ->value('id');
+        $dailyNote->delete();
 
-        return $activeAcademicYearId !== null ? (int) $activeAcademicYearId : null;
+        return response()->json([
+            'message' => 'Catatan harian berhasil dihapus',
+            'data' => null,
+        ]);
     }
 }
