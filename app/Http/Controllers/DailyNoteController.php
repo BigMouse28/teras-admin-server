@@ -3,6 +3,13 @@
 namespace App\Http\Controllers;
 
 use App\Models\DailyNote;
+use App\Http\Requests\StoreDailyNoteRequest;
+use App\Http\Requests\UpdateDailyNoteRequest;
+use App\Http\Resources\DailyNoteResource;
+use App\Models\AcademicYear;
+use App\Models\DailyNote;
+use App\Models\Employee;
+use App\Models\Section;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -10,7 +17,7 @@ use Illuminate\Validation\Rule;
 class DailyNoteController extends Controller
 {
     /**
-     * Display a listing of the resource.
+     * Display a listing of daily notes with optional filters and pagination.
      */
     public function index(Request $request): JsonResponse
     {
@@ -71,7 +78,7 @@ class DailyNoteController extends Controller
     }
 
     /**
-     * Store a newly created resource in storage.
+     * Store a newly created daily note in storage.
      */
     public function store(Request $request): JsonResponse
     {
@@ -99,7 +106,7 @@ class DailyNoteController extends Controller
     }
 
     /**
-     * Display the specified resource.
+     * Update the specified daily note in storage.
      */
     public function show(string $id): JsonResponse
     {
@@ -119,7 +126,7 @@ class DailyNoteController extends Controller
     }
 
     /**
-     * Update the specified resource in storage.
+     * Soft delete the specified daily note from storage.
      */
     public function update(Request $request, string $id): JsonResponse
     {
@@ -153,7 +160,7 @@ class DailyNoteController extends Controller
     }
 
     /**
-     * Remove the specified resource from storage.
+     * Resolve academic year ID from the given section or the active academic year.
      */
     public function destroy(string $id): JsonResponse
     {
