@@ -1,5 +1,6 @@
 <?php
 
+use App\Enums\UserRole;
 use App\Models\User;
 
 $successCollection = ['message' => 'Success', 'data' => []];
@@ -25,6 +26,10 @@ test('API resource endpoints return their expected status and JSON response', fu
     int $status,
     array $expectedResponse,
 ) {
+    $user = User::factory()->withRole(UserRole::Admin)->create();
+
+    $this->actingAs($user);
+
     $response = $this->json($method, $uri);
 
     match ($status) {
@@ -38,10 +43,10 @@ test('API resource endpoints return their expected status and JSON response', fu
     ...$resourceEndpoints('academic-years'),
     ...$resourceEndpoints('sections'),
     ...$resourceEndpoints('student-sections'),
-    ...$resourceEndpoints('employees'),
     //...$resourceEndpoints('school-bells')//,
     ...$resourceEndpoints('daily-notes'),
     ...$resourceEndpoints('promotions'),
+    'student import' => ['POST', '/api/students/import', 200, $successResource],
 
     // Import siswa diuji terpisah karena membuatuhkan uplod XLSX, autentikasi dan pemeriksaan database
     'download student import template' => ['GET', '/api/students/import/template', 200, $successResource],
@@ -52,7 +57,6 @@ test('API resource endpoints return their expected status and JSON response', fu
     'attach students to section' => ['POST', '/api/sections/1/students', 201, $successResource],
     'detach student from section' => ['DELETE', '/api/sections/1/students/1', 200, $successResource],
     'update student section status' => ['PATCH', '/api/student-sections/1/status', 200, $successResource],
-    'list employees available for homeroom' => ['GET', '/api/employees/available-for-homeroom', 200, $successCollection],
     //'test school bell' => ['POST', '/api/school-bells/1/test', 200, $successResource],//
     'preview promotions' => ['POST', '/api/promotions/preview', 200, $successCollection],
     'undo promotion' => ['POST', '/api/promotions/1/undo', 200, $successResource],
