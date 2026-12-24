@@ -21,17 +21,15 @@ class DailyNoteFactory extends Factory
     public function definition(): array
     {
         return [
-            'student_id' => Student::factory(),
-            'section_id' => Section::factory(),
-            'employee_id' => Employee::factory(),
-            'academic_year_id' => fn (array $attributes): int => Section::query()
-                ->findOrFail($attributes['section_id'])
-                ->academic_year_id,
+            'student_id' => null,
+            'section_id' => null,
+            'employee_id' => null,
+            'academic_year_id' => null,
             'date' => fake()->date(),
             'title' => fake()->sentence(4),
             'content' => fake()->paragraph(),
-            'category' => fake()->randomElement(['akademik', 'perilaku', 'kesehatan']),
-            'status' => fake()->randomElement(['draft', 'published']),
+            'category' => fake()->randomElement(['akademik', 'perilaku', 'kehadiran', 'kesehatan']),
+            'status' => fake()->randomElement(['terbuka', 'ditindaklanjuti', 'selesai']),
         ];
     }
 }
